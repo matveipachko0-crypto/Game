@@ -15,14 +15,20 @@ jobs:
       - name: Build
         run: |
           set -e
+          npm install -g npm@10
           unzip -q *.zip -d proj
           cd proj
           if [ ! -f package.json ]; then
             cd "$(dirname "$(find . -name package.json -not -path '*/node_modules/*' | head -1)")"
           fi
-          npm install
+          for i in 1 2 3; do
+            npm install --no-audit --no-fund && break
+            echo "retry $i"
+            rm -rf node_modules
+            npm cache clean --force
+          done
           npx vite build --base=./
-          npm i @capacitor/core @capacitor/cli @capacitor/android
+          npm i --no-audit --no-fund @capacitor/core @capacitor/cli @capacitor/android
           npx cap init Game com.game.app --web-dir=dist
           npx cap add android
           npx cap sync android
